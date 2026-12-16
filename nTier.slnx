@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="CommerceFlow.Business/CommerceFlow.Business.csproj" Id="4b0b80b8-bde8-43ad-a35e-00f4b8a8049d" />
+  <Project Path="CommerceFlow.DataAccess/CommerceFlow.DataAccess.csproj" Id="72212c77-1bfc-4dd5-a4af-149e9818e59e" />
+  <Project Path="CommerceFlow.Entities/CommerceFlow.Entities.csproj" Id="77fd1730-eda8-4545-ae0d-3615198adf43" />
+  <Project Path="CommerceFlow/CommerceFlow.ConsoleUI.csproj" />
+  <Project Path="LogisticApp.ConsoleUI/LogisticApp-Interface.ConsoleUI.csproj" Id="63d47a2d-858f-443e-ab3e-507dd9b21faf" />
+  <Project Path="RestourantFlow.ConsoleUI/RestourantFlowSolid.ConsoleUI.csproj" Id="58d1aada-da5f-47cc-ad6a-70ae2d7f0f92" />
+</Solution>
