@@ -29,7 +29,8 @@ IOrderService orderService = new OrderManager(orderRepository,productRepository,
 OrderScreens orderScreens = new OrderScreens(orderService, customerService,productService);
 OrderMenu orderMenu = new OrderMenu(orderScreens);
 
-ReportScreens reportScreens= new ReportScreens(categoryService, customerService, productService,orderService);
+IReportService reportService = new ReportManager(categoryRepository, customerRepository, productRepository, orderRepository);
+ReportScreens reportScreens= new ReportScreens(categoryService, customerService, productService,orderService, reportService);
 ReportMenu reportMenu = new ReportMenu(reportScreens);
 
 MainMenu mainMenu =new MainMenu(categoryMenu,customerMenu, productMenu,orderMenu, reportMenu);

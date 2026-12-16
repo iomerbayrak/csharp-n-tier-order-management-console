@@ -100,9 +100,9 @@ namespace CommerceFlow.Business.Concrete
                 return;
             }
 
-            if (order.OrderStatus == "iptal Edildi")
+            if (IsCancelled(order.OrderStatus))
             {
-                Console.WriteLine("iptal edilen sipariş güncellenemez.");
+                Console.WriteLine("İptal edilen sipariş güncellenemez.");
                 return;
             }
 
@@ -144,7 +144,7 @@ namespace CommerceFlow.Business.Concrete
                 return;
             }
 
-            if (order.OrderStatus == "iptal Edildi")
+            if (IsCancelled(order.OrderStatus))
             {
                 Console.WriteLine("Bu sipariş zaten iptal edilmiş.");
                 return;
@@ -168,7 +168,7 @@ namespace CommerceFlow.Business.Concrete
 
             product.ProductStock += order.OrderQuantity;
 
-            order.OrderStatus = "iptal Edildi";
+            order.OrderStatus = "İptal Edildi";
 
             _productRepository.Update(product);
             _orderRepository.Update(order);
@@ -178,6 +178,11 @@ namespace CommerceFlow.Business.Concrete
                 "iade Edilen Stok: " + order.OrderQuantity);
             Console.WriteLine(
                 "Güncel Stok: " + product.ProductStock);
+        }
+
+        private static bool IsCancelled(string status)
+        {
+            return status == "İptal Edildi" || status == "iptal Edildi";
         }
 
         public List<Order> GetAllOrders()

@@ -1,4 +1,5 @@
 ﻿using CommerceFlow.Business.Abstract;
+using CommerceFlow.Business.Reports;
 using CommerceFlow.ConsoleUI.Helpers;
 
 
@@ -10,49 +11,37 @@ namespace CommerceFlow.ConsoleUI.Screens
         private readonly ICustomerService _customerService;
         private readonly IProductService _productService;
         private readonly IOrderService _orderService;
+        private readonly IReportService _reportService;
 
         public ReportScreens(
             ICategoryService categoryService,
             ICustomerService customerService,
             IProductService productService,
-            IOrderService orderService)
+            IOrderService orderService,
+            IReportService reportService)
         {
             _categoryService = categoryService;
             _customerService = customerService;
             _productService = productService;
             _orderService = orderService;
+            _reportService = reportService;
         }
 
         public void ShowGeneralStatistics()
         {
             ConsoleDesign.WriteHeader("Genel İstatistikler");
 
-            var categories = _categoryService.GetAllCategories();
-            var customers = _customerService.GetAllCustomers();
-            var products = _productService.GetAllProducts();
-            var orders = _orderService.GetAllOrders();
-
-            int totalCategories = categories.Count;
-            int totalCustomers = customers.Count;
-            int totalProducts = products.Count;
-            int totalOrders = orders.Count;
-
-            int totalStock = products.Sum(x => x.ProductStock);
-
-            int lowStockProducts =
-                products.Count(x => x.ProductStock < 10);
-
-            int outOfStockProducts =
-                products.Count(x => x.ProductStock == 0);
+            GeneralStatisticsReport report =
+                _reportService.GetGeneralStatistics();
 
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("  -------- GENEL VERİLER --------");
             Console.ResetColor();
 
-            Console.WriteLine($"  Toplam Kategori       : {totalCategories}");
-            Console.WriteLine($"  Toplam Müşteri        : {totalCustomers}");
-            Console.WriteLine($"  Toplam Ürün           : {totalProducts}");
-            Console.WriteLine($"  Toplam Sipariş        : {totalOrders}");
+            Console.WriteLine($"  Toplam Kategori       : {report.TotalCategories}");
+            Console.WriteLine($"  Toplam Müşteri        : {report.TotalCustomers}");
+            Console.WriteLine($"  Toplam Ürün           : {report.TotalProducts}");
+            Console.WriteLine($"  Toplam Sipariş        : {report.TotalOrders}");
 
             Console.WriteLine();
 
@@ -60,9 +49,9 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.WriteLine("  -------- STOK VERİLERİ --------");
             Console.ResetColor();
 
-            Console.WriteLine($"  Toplam Stok Adedi     : {totalStock}");
-            Console.WriteLine($"  Düşük Stoklu Ürün     : {lowStockProducts}");
-            Console.WriteLine($"  Stoğu Tükenen Ürün   : {outOfStockProducts}");
+            Console.WriteLine($"  Toplam Stok Adedi     : {report.TotalStock}");
+            Console.WriteLine($"  Düşük Stoklu Ürün     : {report.LowStockProducts}");
+            Console.WriteLine($"  Stoğu Tükenen Ürün   : {report.OutOfStockProducts}");
 
             Console.WriteLine();
 
@@ -75,9 +64,9 @@ namespace CommerceFlow.ConsoleUI.Screens
         {
             ConsoleDesign.WriteHeader("Sipariş Durumu Raporu");
 
-            var orders = _orderService.GetAllOrders();
+            OrderStatusReport report = _reportService.GetOrderStatusReport();
 
-            if (orders.Count == 0)
+            if (report.TotalOrders == 0)
             {
                 ConsoleDesign.WriteInfo(
                     "Raporlanacak sipariş bulunamadı.");
@@ -85,25 +74,6 @@ namespace CommerceFlow.ConsoleUI.Screens
                 ConsoleDesign.WaitForKey();
                 return;
             }
-
-            int totalOrders = orders.Count;
-
-            int preparingOrders = orders.Count(
-                x => x.OrderStatus == "Hazırlanıyor");
-
-            int shippingOrders = orders.Count(
-                x => x.OrderStatus == "Kargoda");
-
-            int deliveredOrders = orders.Count(
-                x => x.OrderStatus == "Teslim Edildi");
-
-            int cancelledOrders = orders.Count(
-                x => x.OrderStatus == "İptal Edildi");
-
-            double preparingRate = (double)preparingOrders / totalOrders * 100;
-            double shippingRate = (double)shippingOrders / totalOrders * 100;
-            double deliveredRate = (double)deliveredOrders / totalOrders * 100;
-            double cancelledRate = (double)cancelledOrders / totalOrders * 100;
 
             Console.ForegroundColor = ConsoleColor.Yellow;
 
@@ -116,19 +86,19 @@ namespace CommerceFlow.ConsoleUI.Screens
 
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine(
-                $"  {"Hazırlanıyor",-22} {preparingOrders,-12} %{preparingRate:N2}");
+                $"  {"Hazırlanıyor",-22} {report.PreparingOrders,-12} %{report.PreparingRate:N2}");
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.WriteLine(
-                $"  {"Kargoda",-22} {shippingOrders,-12} %{shippingRate:N2}");
+                $"  {"Kargoda",-22} {report.ShippingOrders,-12} %{report.ShippingRate:N2}");
 
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine(
-                $"  {"Teslim Edildi",-22} {deliveredOrders,-12} %{deliveredRate:N2}");
+                $"  {"Teslim Edildi",-22} {report.DeliveredOrders,-12} %{report.DeliveredRate:N2}");
 
             Console.ForegroundColor = ConsoleColor.Red;
             Console.WriteLine(
-                $"  {"İptal Edildi",-22} {cancelledOrders,-12} %{cancelledRate:N2}");
+                $"  {"İptal Edildi",-22} {report.CancelledOrders,-12} %{report.CancelledRate:N2}");
 
             Console.ResetColor();
 
@@ -136,7 +106,7 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.WriteLine();
 
             ConsoleDesign.WriteSuccess(
-                $"Toplam Sipariş Sayısı: {totalOrders}");
+                $"Toplam Sipariş Sayısı: {report.TotalOrders}");
 
             ConsoleDesign.WaitForKey();
         }
@@ -144,50 +114,14 @@ namespace CommerceFlow.ConsoleUI.Screens
         {
             ConsoleDesign.WriteHeader("Satış ve Ciro Raporu");
 
-            var orders = _orderService.GetAllOrders();
+            SalesReport report = _reportService.GetSalesReport();
 
-            if (orders.Count == 0)
+            if (report.TotalOrders == 0)
             {
-                ConsoleDesign.WriteInfo(
-                    "Raporlanacak sipariş bulunamadı.");
-
+                ConsoleDesign.WriteInfo("Raporlanacak sipariş bulunamadı.");
                 ConsoleDesign.WaitForKey();
                 return;
             }
-
-            // Toplam sipariş tutarı
-            decimal totalOrderAmount = orders.Sum(
-                x => x.OrderTotalPrice);
-
-            // Teslim edilen siparişlerin toplam tutarı
-            decimal completedRevenue = orders
-                .Where(x => x.OrderStatus == "Teslim Edildi")
-                .Sum(x => x.OrderTotalPrice);
-
-            // Hazırlanıyor ve Kargoda olan siparişlerin tutarı
-            decimal pendingAmount = orders
-                .Where(x => x.OrderStatus == "Hazırlanıyor" ||
-                            x.OrderStatus == "Kargoda")
-                .Sum(x => x.OrderTotalPrice);
-
-            // İptal edilen siparişlerin tutarı
-            decimal cancelledAmount = orders
-                .Where(x => x.OrderStatus == "İptal Edildi")
-                .Sum(x => x.OrderTotalPrice);
-
-            // İptal edilmemiş siparişler
-            var validOrders = orders
-                .Where(x => x.OrderStatus != "İptal Edildi")
-                .ToList();
-
-            // Ortalama sipariş tutarı
-            decimal averageOrderAmount = validOrders.Count > 0
-                ? validOrders.Average(x => x.OrderTotalPrice)
-                : 0;
-
-            // En yüksek tutarlı sipariş
-            decimal highestOrderAmount = orders.Max(
-                x => x.OrderTotalPrice);
 
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("  -------- SATIŞ VE CİRO BİLGİLERİ --------");
@@ -198,22 +132,22 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Toplam Sipariş Tutarı      : ");
             Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine($"{totalOrderAmount:N2} TL");
+            Console.WriteLine($"{report.TotalOrderAmount:N2} TL");
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Gerçekleşen Ciro           : ");
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"{completedRevenue:N2} TL");
+            Console.WriteLine($"{report.CompletedRevenue:N2} TL");
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Bekleyen Sipariş Tutarı    : ");
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"{pendingAmount:N2} TL");
+            Console.WriteLine($"{report.PendingAmount:N2} TL");
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  İptal Edilen Sipariş Tutarı: ");
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"{cancelledAmount:N2} TL");
+            Console.WriteLine($"{report.CancelledAmount:N2} TL");
 
             Console.ResetColor();
             Console.WriteLine();
@@ -224,17 +158,10 @@ namespace CommerceFlow.ConsoleUI.Screens
 
             Console.WriteLine();
 
-            Console.WriteLine(
-                $"  Ortalama Sipariş Tutarı    : {averageOrderAmount:N2} TL");
-
-            Console.WriteLine(
-                $"  En Yüksek Sipariş Tutarı   : {highestOrderAmount:N2} TL");
-
-            Console.WriteLine(
-                $"  Toplam Sipariş Sayısı      : {orders.Count}");
-
-            Console.WriteLine(
-                $"  Geçerli Sipariş Sayısı     : {validOrders.Count}");
+            Console.WriteLine($"  Ortalama Sipariş Tutarı    : {report.AverageOrderAmount:N2} TL");
+            Console.WriteLine($"  En Yüksek Sipariş Tutarı   : {report.HighestOrderAmount:N2} TL");
+            Console.WriteLine($"  Toplam Sipariş Sayısı      : {report.TotalOrders}");
+            Console.WriteLine($"  Geçerli Sipariş Sayısı     : {report.ValidOrders}");
 
             Console.WriteLine();
 
@@ -247,45 +174,14 @@ namespace CommerceFlow.ConsoleUI.Screens
         {
             ConsoleDesign.WriteHeader("Stok Durumu Raporu");
 
-            var products = _productService.GetAllProducts();
+            StockReport report = _reportService.GetStockReport();
 
-            if (products.Count == 0)
+            if (report.TotalProducts == 0)
             {
-                ConsoleDesign.WriteInfo(
-                    "Raporlanacak ürün bulunamadı.");
-
+                ConsoleDesign.WriteInfo("Raporlanacak ürün bulunamadı.");
                 ConsoleDesign.WaitForKey();
                 return;
             }
-
-            // Genel stok bilgileri
-            int totalProducts = products.Count;
-
-            int totalStock = products.Sum(
-                x => x.ProductStock);
-
-            decimal totalStockValue = products.Sum(
-                x => x.Price * x.ProductStock);
-
-            // Stok durumuna göre ürün sayıları
-            int outOfStock = products.Count(
-                x => x.ProductStock == 0);
-
-            int lowStock = products.Count(
-                x => x.ProductStock > 0 &&
-                     x.ProductStock < 10);
-
-            int sufficientStock = products.Count(
-                x => x.ProductStock >= 10);
-
-            // En fazla ve en az stok bulunan ürün
-            var highestStockProduct = products
-                .OrderByDescending(x => x.ProductStock)
-                .FirstOrDefault();
-
-            var lowestStockProduct = products
-                .OrderBy(x => x.ProductStock)
-                .FirstOrDefault();
 
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("  -------- GENEL STOK BİLGİLERİ --------");
@@ -296,17 +192,17 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Toplam Ürün Çeşidi   : ");
             Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine(totalProducts);
+            Console.WriteLine(report.TotalProducts);
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Toplam Stok Adedi    : ");
             Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine(totalStock);
+            Console.WriteLine(report.TotalStock);
 
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Toplam Stok Değeri   : ");
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"{totalStockValue:N2} TL");
+            Console.WriteLine($"{report.TotalStockValue:N2} TL");
 
             Console.ResetColor();
             Console.WriteLine();
@@ -318,16 +214,13 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.WriteLine();
 
             Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine(
-                $"  Stoğu Tükenen Ürünler : {outOfStock}");
+            Console.WriteLine($"  Stoğu Tükenen Ürünler : {report.OutOfStock}");
 
             Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine(
-                $"  Düşük Stoklu Ürünler  : {lowStock}");
+            Console.WriteLine($"  Düşük Stoklu Ürünler  : {report.LowStock}");
 
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine(
-                $"  Yeterli Stoklu Ürünler: {sufficientStock}");
+            Console.WriteLine($"  Yeterli Stoklu Ürünler: {report.SufficientStock}");
 
             Console.ResetColor();
             Console.WriteLine();
@@ -338,24 +231,20 @@ namespace CommerceFlow.ConsoleUI.Screens
 
             Console.WriteLine();
 
-            if (highestStockProduct != null)
+            if (report.HighestStockProductName != null)
             {
-                Console.WriteLine(
-                    $"  En Fazla Stok: {highestStockProduct.ProductName}");
-
+                Console.WriteLine($"  En Fazla Stok: {report.HighestStockProductName}");
                 ConsoleDesign.WriteInfo(
-                    $"  Stok Miktarı: {highestStockProduct.ProductStock}");
+                    $"  Stok Miktarı: {report.HighestStockQuantity}");
             }
 
             Console.WriteLine();
 
-            if (lowestStockProduct != null)
+            if (report.LowestStockProductName != null)
             {
-                Console.WriteLine(
-                    $"  En Az Stok: {lowestStockProduct.ProductName}");
-
+                Console.WriteLine($"  En Az Stok: {report.LowestStockProductName}");
                 ConsoleDesign.WriteInfo(
-                    $"  Stok Miktarı: {lowestStockProduct.ProductStock}");
+                    $"  Stok Miktarı: {report.LowestStockQuantity}");
             }
 
             Console.WriteLine();
@@ -369,10 +258,10 @@ namespace CommerceFlow.ConsoleUI.Screens
         {
             ConsoleDesign.WriteHeader("Kategori Bazlı Ürün Raporu");
 
-            var categories = _categoryService.GetAllCategories();
-            var products = _productService.GetAllProducts();
+            CategoryProductReport report =
+                _reportService.GetCategoryProductReport();
 
-            if (categories.Count == 0)
+            if (report.TotalCategories == 0)
             {
                 ConsoleDesign.WriteInfo(
                     "Raporlanacak kategori bulunamadı.");
@@ -380,18 +269,6 @@ namespace CommerceFlow.ConsoleUI.Screens
                 ConsoleDesign.WaitForKey();
                 return;
             }
-
-            var productGroups = products
-                .GroupBy(x => x.CategoryId)
-                .ToDictionary(
-                    x => x.Key,
-                    x => new
-                    {
-                        ProductCount = x.Count(),
-                        TotalStock = x.Sum(p => p.ProductStock),
-                        StockValue = x.Sum(
-                            p => p.Price * p.ProductStock)
-                    });
 
             Console.ForegroundColor = ConsoleColor.Yellow;
 
@@ -402,24 +279,17 @@ namespace CommerceFlow.ConsoleUI.Screens
 
             Console.ResetColor();
 
-            foreach (var category in categories)
+            foreach (CategoryProductReportItem category in report.Categories)
             {
-                bool hasProducts = productGroups.TryGetValue(
-                    category.CategoryId, out var group);
-
-                int productCount = hasProducts ? group!.ProductCount : 0;
-                int totalStock = hasProducts ? group!.TotalStock : 0;
-                decimal stockValue = hasProducts ? group!.StockValue : 0;
-
                 Console.ForegroundColor = ConsoleColor.Cyan;
                 Console.Write($"  {category.CategoryName,-35}");
 
                 Console.ForegroundColor = ConsoleColor.White;
-                Console.Write($"{productCount,-8}");
-                Console.Write($"{totalStock,-10}");
+                Console.Write($"{category.ProductCount,-8}");
+                Console.Write($"{category.TotalStock,-10}");
 
                 Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine($"{stockValue,-20:N2}");
+                Console.WriteLine($"{category.StockValue,-20:N2}");
             }
 
             Console.ResetColor();
@@ -427,31 +297,20 @@ namespace CommerceFlow.ConsoleUI.Screens
             Console.WriteLine(new string('-', 80));
             Console.WriteLine();
 
-            // Genel toplamlar
-            int totalProducts = products.Count;
-
-            int totalStockQuantity = products.Sum(
-                x => x.ProductStock);
-
-            decimal totalStockValue = products.Sum(
-                x => x.Price * x.ProductStock);
-
             Console.ForegroundColor = ConsoleColor.Yellow;
             Console.WriteLine("  -------- GENEL TOPLAMLAR --------");
             Console.ResetColor();
 
             Console.WriteLine();
 
-            Console.WriteLine($"  Toplam Kategori  : {categories.Count}");
-            Console.WriteLine($"  Toplam Ürün      : {totalProducts}");
-            Console.WriteLine($"  Toplam Stok      : {totalStockQuantity}");
+            Console.WriteLine($"  Toplam Kategori  : {report.TotalCategories}");
+            Console.WriteLine($"  Toplam Ürün      : {report.TotalProducts}");
+            Console.WriteLine($"  Toplam Stok      : {report.TotalStock}");
 
             Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine(
-                $"  Toplam Stok Değeri : {totalStockValue:N2} TL");
+            Console.WriteLine($"  Toplam Stok Değeri : {report.TotalStockValue:N2} TL");
 
             Console.ResetColor();
-
             Console.WriteLine();
 
             ConsoleDesign.WriteSuccess(

@@ -70,13 +70,10 @@ namespace CommerceFlow.ConsoleUI.Screens
         public void AddCategory()
         {
             ConsoleDesign.WriteHeader("Yeni Kategori Ekle");
-
             Console.ForegroundColor = ConsoleColor.Cyan;
             Console.Write("  Kategori Adı: ");
             Console.ResetColor();
-
             string? categoryName = Console.ReadLine();
-
             if (string.IsNullOrWhiteSpace(categoryName))
             {
                 ConsoleDesign.WriteError(
@@ -85,14 +82,11 @@ namespace CommerceFlow.ConsoleUI.Screens
                 ConsoleDesign.WaitForKey();
                 return;
             }
-
             Category category = new Category
             {
                 CategoryName = categoryName.Trim()
             };
-
             _categoryService.AddCategory(category);
-
             ConsoleDesign.WaitForKey();
         }
         public void ShowCategoryDetail()

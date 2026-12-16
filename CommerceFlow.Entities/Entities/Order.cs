@@ -10,6 +10,6 @@
         public DateTime OrderDate { get; set; }
         public string OrderStatus { get; set; } = "";
         public Customer Customer { get; set; }
-        public Product Prodcut { get; set; }
+        public Product Product { get; set; }
     }
 }
